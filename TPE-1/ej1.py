@@ -9,7 +9,7 @@ def run_ej1():
     x4 = cos(1, 5,phase=PI / 2)
 
     signals = [x1, x2, x3, x4]
-    labels = ["A=1 ; f=5Hz", "A=2 ; f=5Hz", "A=1 ; f=10Hz", "A=1 ; f=5Hz ; $\\phi=\\pi/2$"]
+    labels = ["$x_1(t)$ ; A=1 ; f=5Hz", "$x_2(t)$ ; A=2 ; f=5Hz", "$x_3(t)$ ; A=1 ; f=10Hz", "$x_4(t)$ ; A=1 ; f=5Hz ; $\\phi=\\pi/2$"]
     colors = ['r', 'g', 'b', 'm']
 
     _, axs = plt.subplots(4, 1, figsize=(10, 8))
