@@ -54,11 +54,32 @@ def run_ej3():
 
     _, axs = plt.subplots(2, 1, figsize=(10, 8))
     for (sgn, label, ax, c) in zip(signals, labels, axs, colors):
-        ax.plot(*sgn, color=c, label=label)
+        ax.plot(*sgn, color=c, label=label, linewidth=0.85)
         ax.set_ylabel("Amplitud")
         ax.set_xlabel("Tiempo [s]")
         ax.grid(True, which='both', linestyle='--', linewidth=0.5)
         ax.legend(loc='upper right', facecolor='white', edgecolor='black', framealpha=1)
 
     plt.tight_layout()
+    plt.show()
+
+    FRAMES = 8
+    fig, axs = plt.subplots(FRAMES, 1, figsize=(12, 20))
+    for i, ax in enumerate(axs):
+        t_min = i * duration_seg / FRAMES
+        t_max = (i + 1) * duration_seg / FRAMES
+        window = (t >= t_min) & (t < t_max)
+        ax.plot(t[window], data[window], color="b", linewidth=0.05)
+        ax.legend(
+            [f"{t_min:.2f} a {t_max:.2f} s"],
+            handlelength=0, handletextpad=0, frameon=True,
+            loc="upper right", facecolor='white', edgecolor='black', framealpha=1
+        )
+        ax.set_xlim(t_min, t_max)
+        ax.grid(True, which='both', linestyle='--', linewidth=0.5)
+    axs[-1].set_xlabel("Tiempo [s]")
+    fig.text(0, 0.5, "Amplitud", va="center", rotation="vertical")
+
+    plt.tight_layout()
+    plt.savefig("assets/cancion_chaqueño_completa.png", format="png", dpi=300, bbox_inches="tight")
     plt.show()
