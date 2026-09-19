@@ -11,6 +11,6 @@ def config_plots():
         "text.usetex": True,
         "font.family": "serif",
         "font.serif": ["Computer Modern Serif"],
-        "font.size": 12,
+        "font.size": 16,
     }
     plt.rcParams.update(params)
