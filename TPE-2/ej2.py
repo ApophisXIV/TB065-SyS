@@ -34,7 +34,7 @@ def run_ej2():
     # ------------------------------- fft de signal ------------------------------ #
 
     signal_spectrum = spectrum(signal, len(signal[0]))
-    # plot_fft_spectrum(signal_spectrum,"señal de audio normalizada")
+    plot_fft_spectrum(signal_spectrum,"señal de audio normalizada")
 
     # --------------------- espectrograma con ventana de 40ms -------------------- #
     # f, t, Sxx = spectrogram(
@@ -67,37 +67,58 @@ def run_ej2():
 
     # ---- espectrograma de la señal con ventana 5ms con mas puntos de la fft ---- #
 
+    # f, t, Sxx = spectrogram(
+    #     data_normalized,
+    #     sample_rate,
+    #     window="hann",
+    #     nperseg=480,
+    #     noverlap=240,
+    #     nfft=4096-480,
+    # )
+    # Sxx = Sxx / np.max(Sxx.flatten())
+    # Sxx = 10.0 * np.log10(Sxx)
+    # plt.pcolormesh(t, f, Sxx, cmap="jet")
+    # plt.ylabel("Frequencia [Hz]")
+    # plt.xlabel("Tiempo [s]")
+    # plt.set_ylim(top=2e3)
+    # plt.title("Señal de audio 1")
+    # plt.colorbar(label="Intensidad [dB]")
+    # plt.show()
 
-    _, ax =plt.subplots(1,2)
+# ----------------------- espectrograma señal modulada ----------------------- #
+    x1 = cos(1, 8e3, duration=len(data) / sample_rate)
+    modulated_signal = (signal[0], (1 + 0.8 * signal[1]) * x1[1])
+
+# ---------- espectrograma dr la señal modulada con ventana de 40ms ---------- #
 
     f, t, Sxx = spectrogram(
-        data_normalized,
-        sample_rate,
-        window="hann",
-        nperseg=480,
-        noverlap=240,
-        nfft=4098-480,
+        modulated_signal[1], sample_rate, window="hann", nperseg=3840, noverlap=1920
     )
     Sxx = Sxx / np.max(Sxx.flatten())
     Sxx = 10.0 * np.log10(Sxx)
     plt.pcolormesh(t, f, Sxx, cmap="jet")
     plt.ylabel("Frequencia [Hz]")
     plt.xlabel("Tiempo [s]")
-    plt.set_ylim(top=2e3)
-    plt.title("Señal de audio 1")
+    plt.ylim(top=35e3)
+    plt.title("Señal de audio 1 modulada con ventana de 40ms")
     plt.colorbar(label="Intensidad [dB]")
-    plt.show(block = False)
+    # plt.show()
 
+# ----------- espectrograma de la señal modulada con ventana de 5ms ---------- #
 
     f, t, Sxx = spectrogram(
-        data_normalized,
-        sample_rate,
-        window="hann",
-        nperseg=480,
-        noverlap=240,
-        nfft=4096-480,
+        modulated_signal[1], sample_rate, window="hann", nperseg=480, noverlap=240
     )
+    Sxx = Sxx / np.max(Sxx.flatten())
+    Sxx = 10.0 * np.log10(Sxx)
+    plt.pcolormesh(t, f, Sxx, cmap="jet")
+    plt.ylabel("Frequencia [Hz]")
+    plt.xlabel("Tiempo [s]")
+    plt.ylim(top=35e3)
+    plt.title("Señal de audio 1 modulada con ventana de 5ms")
+    plt.colorbar(label="Intensidad [dB]")
     plt.show()
 
-
-# 006464 color de PCB
+# ---------------------------- escritura del .wav ---------------------------- #
+    data1 = np.astype(0.5 * modulated_signal[1], np.float32)
+    wav.write("assets/señal_modulada.wav", sample_rate, data1)
