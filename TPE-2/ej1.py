@@ -55,6 +55,8 @@ def run_ej1():
     spectrum_am = spectrum(am,len(am[0]))
     plot_fft_spectrum(spectrum_am, description= "$|X(f)|$ - con $\mu = 1$")
 
+
+# ----------------------- señal con portadora suprimida ---------------------- #
     am_without_carrier = generate_am(8e3, 1,200,1,2, True)
     spectrum_am_without_carrier = spectrum(am_without_carrier,len(am_without_carrier[0]))
     plot_fft_spectrum(spectrum_am_without_carrier, description= "Señal AM con portadora suprimida")
