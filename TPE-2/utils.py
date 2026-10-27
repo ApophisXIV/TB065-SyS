@@ -14,6 +14,8 @@ def cos(amplitude, frequency, phase=0.0, duration=DURATION, sample_rate=SAMPLE_R
 def spectrum(signal, n_points,is_normalized=True):
     data_fft = np.fft.fft(signal[1], n= n_points)
     if is_normalized :
-        data_fft = data_fft/max(data_fft)
+        data_fft = data_fft/max(np.abs(data_fft))
     freqs = np.fft.fftfreq(n_points, 1/ SAMPLE_RATE)
     return freqs, data_fft
+
+

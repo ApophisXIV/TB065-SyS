@@ -20,6 +20,7 @@ def plot_fft_spectrum(spectrum,description = None):
     ax.set_ylabel("Amplitud")
     ax.set_xlabel("Frecuencia [Hz]")
     ax.set_xticks([4e3*i for i in range(int(freq[-1]//4e3)+1)])
+    ax.set_yticks([0.05*i for i in range(21)])
     ax.grid(True, which='both', linestyle='--', linewidth=0.5)
     ax.legend(loc='upper right', facecolor='white', edgecolor='black', framealpha=1)
 
