@@ -19,7 +19,7 @@ def run_ej5():
     plt.ylabel("Fase [rad]")
     plt.xlabel("Frecuencia [Hz]")
     plt.grid(linestyle='--', linewidth=0.25)
-    # plt.show()
+    plt.show()
     print("Fase para (9k, 17k, 26k, 38k) = ", fft_emisoras_phase[[int(9e3*len(data)/sample_rate), int(17e3*len(data)/sample_rate), int(26e3*len(data)/sample_rate), int(38e3*len(data)/sample_rate)]])
     print("Fase en radianes para (9k, 17k, 26k, 38k) notacion ingenieria = ", fft_emisoras_phase[[int(9e3*len(data)/sample_rate), int(17e3*len(data)/sample_rate), int(26e3*len(data)/sample_rate), int(38e3*len(data)/sample_rate)]] * 180/np.pi)
 
@@ -34,7 +34,7 @@ def run_ej5():
     plt.xticks([i for i in range(len(data) // sample_rate)])
     plt.title("Espectrograma de emisoras.wav")
     plt.colorbar(label="Intensity [dB]")
-    # plt.show()
+    plt.show()
 
 
 # --------------------- recuperacion de señales de audio --------------------- #
