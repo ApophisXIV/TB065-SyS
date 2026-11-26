@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import scipy.io.wavfile as wav
-from utils import cos, spectrum
+from utils import cos, spectrum,demodulation_am
 from scipy.signal import spectrogram, butter, sosfiltfilt
 
 
@@ -39,64 +39,103 @@ def run_ej5():
 
 # --------------------- recuperacion de señales de audio --------------------- #
 
-# ------------------------------- emisora de 9k ------------------------------ #
+
+    carrier_frequencies =[9e3,17e3,26e3,38e3]
+    carrier_phases = [0,0.25*np.pi,0.5*np.pi,2.356]
+    cut_frecuencies = [4e3,3e3,4e3,4e3]
+    emisora_numbers = [1,2,3,4]
+
+    for carrier_freq,carrier_phase,cut_freq,emisora_number in zip(carrier_frequencies,carrier_phases,cut_frecuencies,emisora_numbers):
+        m_hat = demodulation_am(data,carrier_freq=carrier_freq, carrier_phase=carrier_phase,cut_freq=cut_freq,n_lpf=8)
+        data1 = np.astype(0.5 * m_hat[1], np.float32)
+        wav.write(f"assets/ej5_emisora{emisora_number}_recuperada.wav", sample_rate, data1)
+        
 
 
-    x1 = cos(1, 9e3, duration=len(data) / sample_rate)
 
-    v = data*x1[1] 
 
-    sos = butter(N=8, Wn=4e3, btype='lowpass', output='sos', fs=sample_rate)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# # ------------------------------- emisora de 9k ------------------------------ #
+   
+
+#     # x1 = cos(1, 9e3, duration=len(data) / sample_rate)
+#     # v = data*x1[1] 
+#     # sos = butter(N=8, Wn=4e3, btype='lowpass', output='sos', fs=sample_rate)
+#     # v_filtrada = sosfiltfilt(sos, v)
+#     # m_recuperada = v_filtrada - np.mean(v_filtrada)
+#     m_hat = demodulation_am(data,9e3,cut_freq=4e3,n_lpf=8)
+#     data1 = np.astype(0.5 * m_hat[1], np.float32)
+#     wav.write("assets/ej5_emisora1_recuperada.wav", sample_rate, data1)
+
+# # ------------------------------ emisora de 17k ------------------------------ #
+
+#     x1 = cos(1, 17e3, duration=len(data) / sample_rate,phase=0.25*np.pi)
+
+#     v = data*x1[1] 
+
+#     sos = butter(N=8, Wn=3e3, btype='lowpass', output='sos', fs=sample_rate)
     
-    v_filtrada = sosfiltfilt(sos, v)
+#     v_filtrada = sosfiltfilt(sos, v)
     
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej5_emisora1_recuperada.wav", sample_rate, data1)
+#     m_recuperada = v_filtrada - np.mean(v_filtrada)
+#     data1 = np.astype(0.5 * m_recuperada, np.float32)
+#     wav.write("assets/ej5_emisora2_recuperada.wav", sample_rate, data1)
 
-# ------------------------------ emisora de 17k ------------------------------ #
 
-    x1 = cos(1, 17e3, duration=len(data) / sample_rate,phase=0.25*np.pi)
+# # ------------------------------ emisora de 26k ------------------------------ #
 
-    v = data*x1[1] 
+#     x1 = cos(1, 26e3, duration=len(data) / sample_rate,phase=0.5*np.pi)
 
-    sos = butter(N=8, Wn=3e3, btype='lowpass', output='sos', fs=sample_rate)
+#     v = data*x1[1] 
+
+#     sos = butter(N=8, Wn=4e3, btype='lowpass', output='sos', fs=sample_rate)
     
-    v_filtrada = sosfiltfilt(sos, v)
+#     v_filtrada = sosfiltfilt(sos, v)
     
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej5_emisora2_recuperada.wav", sample_rate, data1)
+#     m_recuperada = v_filtrada - np.mean(v_filtrada)
+#     data1 = np.astype(0.5 * m_recuperada, np.float32)
+#     wav.write("assets/ej5_emisora3_recuperada.wav", sample_rate, data1)
 
 
-# ------------------------------ emisora de 26k ------------------------------ #
+# # ------------------------------ emisora de 38k ------------------------------ #
 
-    x1 = cos(1, 26e3, duration=len(data) / sample_rate,phase=0.5*np.pi)
+#     x1 = cos(1, 38e3, duration=len(data) / sample_rate, phase=2.356)
 
-    v = data*x1[1] 
+#     v = data*x1[1] 
 
-    sos = butter(N=8, Wn=4e3, btype='lowpass', output='sos', fs=sample_rate)
+#     sos = butter(N=8, Wn=4e3, btype='lowpass', output='sos', fs=sample_rate)
     
-    v_filtrada = sosfiltfilt(sos, v)
+#     v_filtrada = sosfiltfilt(sos, v)
     
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej5_emisora3_recuperada.wav", sample_rate, data1)
-
-
-# ------------------------------ emisora de 38k ------------------------------ #
-
-    x1 = cos(1, 38e3, duration=len(data) / sample_rate, phase=2.356)
-
-    v = data*x1[1] 
-
-    sos = butter(N=8, Wn=4e3, btype='lowpass', output='sos', fs=sample_rate)
-    
-    v_filtrada = sosfiltfilt(sos, v)
-    
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej5_emisora4_recuperada.wav", sample_rate, data1)
+#     m_recuperada = v_filtrada - np.mean(v_filtrada)
+#     data1 = np.astype(0.5 * m_recuperada, np.float32)
+#     wav.write("assets/ej5_emisora4_recuperada.wav", sample_rate, data1)
 
 
 

@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import scipy.io.wavfile as wav
 from scipy.signal import spectrogram, butter, sosfiltfilt
-from utils import cos
+from utils import cos,generate_am,low_pass_filter,demodulation_am
 import numpy as np
 
 
@@ -12,10 +12,8 @@ def run_ej3():
     data_normalized = data / (np.max(np.abs(data)))
     signal = (time, data_normalized)
 
-
-    x1 = cos(1, 8e3, duration=len(data) / sample_rate)
-    modulated_signal = (signal[0], (1 + 0.8 * signal[1]) * x1[1])
-
+    x1 = cos(1, 8e3, duration=len(data) / sample_rate)    
+    modulated_signal = generate_am(carrier_freq=8e3,carrier_amp=1,carrier_phase=0,signal=signal,mu_data=0.8,sample_rate=sample_rate)
 
     v = modulated_signal[1]*x1[1] 
 
@@ -33,18 +31,14 @@ def run_ej3():
     plt.show()
 
 # ------------------------ escritura de v(t) en un.wav ----------------------- #
-    data1 = np.astype(0.5 * modulated_signal[1], np.float32)
-    wav.write("assets/señal_v_t.wav", sample_rate, data1)
+    data = np.astype(0.5 * modulated_signal[1], np.float32)
+    wav.write("assets/ej3_señal_v_t.wav", sample_rate, data)
 
 # ------------------- demodulacion y obtener señal original ------------------- #
-
-    sos = butter(N=5, Wn=5e3, btype='lowpass', output='sos', fs=sample_rate)
-    
-    v_filtrada = sosfiltfilt(sos, v)
-    
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej3_señal_recuperada.wav", sample_rate, data1)
+    v_filtrada = low_pass_filter(v,5e3,sample_rate,n=5)
+    m_recuperada = v_filtrada[1] - np.mean(v_filtrada[1])
+    data = np.astype(0.5 * m_recuperada, np.float32)
+    wav.write("assets/ej3_señal_recuperada.wav", sample_rate, data)
 
 # -------- comparacion en el tiempo señal original y señal recuperada -------- #
 
@@ -85,12 +79,11 @@ def run_ej3():
     plt.show()
 
 
-
-
 # ----------------------- espectrograma señal recuperada con phi = 0 ----------------------- #
+
     print(f"valor_maximo_absoluto de la señal recuperada con phi = 0: {max(np.abs(m_recuperada))}")
 
-#aa señal hat(m)(t) a la salida de todo el sistema "m prima de t"
+#la señal hat(m)(t) a la salida de todo el sistema "m prima de t"
     f, t, Sxx = spectrogram(
         m_recuperada, sample_rate, window="hann", nperseg=3840, noverlap=1920
     )
@@ -104,67 +97,23 @@ def run_ej3():
     plt.colorbar(label="Intensidad [dB]")
     plt.show()
 
-# --------------------- maximo señal recuperada con phi=60 -------------------- #
 
+    carrier_phases =[60,90]
+    for carrier_phase in carrier_phases:
+        modulated_signal = generate_am(carrier_freq=8e3,carrier_amp=1,signal=signal,mu_data=0.8)
+        m_hat = demodulation_am(modulated_signal,8e3,carrier_phase=(carrier_phase*np.pi)/180,cut_freq=5e3,sample_rate=sample_rate,n_plf=5)
 
-
-    x1 = cos(1, 8e3, duration=len(data) / sample_rate)
-    modulated_signal = (signal[0], (1 + 0.8 * signal[1]) * x1[1])
-
-
-    x2 = cos(1, 8e3, duration=len(data) / sample_rate, phase= np.pi/3)
-
-    v = modulated_signal[1]*x2[1]
-
-    sos = butter(N=5, Wn=5e3, btype='lowpass', output='sos', fs=sample_rate)
-    
-    v_filtrada = sosfiltfilt(sos, v)
-    
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-
-    print(f"valor_maximo_absoluto de la señal recuperada con phi = 60: {max(np.abs(m_recuperada))}")
-    f, t, Sxx = spectrogram(
-        m_recuperada, sample_rate, window="hann", nperseg=3840, noverlap=1920
-    )
-    Sxx = Sxx / np.max(Sxx.flatten())
-    Sxx = 10.0 * np.log10(Sxx +1e-6)
-    plt.pcolormesh(t, f, Sxx, cmap="jet")
-    plt.ylabel("Frequencia [Hz]")
-    plt.xlabel("Tiempo [s]")
-    plt.ylim(top=25e3)
-    plt.title("Señal de audio 1 recuperada con ventana de 40ms ($\phi = 60^\circ$)")
-    plt.colorbar(label="Intensidad [dB]")
-    plt.show()
-
-
-# --------------------- maximo señal recuperada con phi=90 -------------------- #
-
-
-
-    x1 = cos(1, 8e3, duration=len(data) / sample_rate)
-    modulated_signal = (signal[0], (1 + 0.8 * signal[1]) * x1[1])
-
-
-    x2 = cos(1, 8e3, duration=len(data) / sample_rate, phase= np.pi/2)
-
-    v = modulated_signal[1]*x2[1]
-
-    sos = butter(N=5, Wn=5e3, btype='lowpass', output='sos', fs=sample_rate)
-    
-    v_filtrada = sosfiltfilt(sos, v)
-    
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-
-    print(f"valor_maximo_absoluto de la señal recuperada con phi = 90: {max(np.abs(m_recuperada))}")
-    f, t, Sxx = spectrogram(
-        m_recuperada, sample_rate, window="hann", nperseg=3840, noverlap=1920
-    )
-    Sxx = Sxx / np.max(Sxx.flatten())
-    Sxx = 10.0 * np.log10(Sxx +1e-6)
-    plt.pcolormesh(t, f, Sxx, cmap="jet")
-    plt.ylabel("Frequencia [Hz]")
-    plt.xlabel("Tiempo [s]")
-    plt.ylim(top=25e3)
-    plt.title("Señal de audio 1 recuperada con ventana de 40ms ($\phi = 90^\circ$)")
-    plt.colorbar(label="Intensidad [dB]")
-    plt.show()
+        print(f"valor_maximo_absoluto de la señal recuperada con phi = {carrier_phase}: {max(np.abs(m_recuperada))}")
+        f, t, Sxx = spectrogram(
+            m_recuperada, sample_rate, window="hann", nperseg=3840, noverlap=1920
+        )
+        Sxx = Sxx / np.max(Sxx.flatten())
+        Sxx = 10.0 * np.log10(Sxx +1e-6)
+        plt.pcolormesh(t, f, Sxx, cmap="jet")
+        plt.ylabel("Frequencia [Hz]")
+        plt.xlabel("Tiempo [s]")
+        plt.ylim(top=25e3)
+        plt.title(f"Señal de audio 1 recuperada con ventana de 40ms ($\phi = {carrier_phase}^\circ$)")
+        plt.colorbar(label="Intensidad [dB]")
+        plt.show()
+       

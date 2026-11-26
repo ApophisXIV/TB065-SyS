@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import scipy.io.wavfile as wav
 from scipy.signal import spectrogram, butter, sosfiltfilt
-from utils import cos
+from utils import cos,generate_am,demodulation_am,low_pass_filter
 import numpy as np
 
 
@@ -11,18 +11,15 @@ def run_ej4():
     time_1 = np.arange(0, len(data_1) / sample_rate, 1 / sample_rate)
     data_normalized = data_1 / (np.max(np.abs(data_1)))
     sgn_1 = (time_1, data_normalized)
+    modulated_signal_1 = generate_am(carrier_freq=8e3,carrier_amp=1,carrier_phase=0,signal=sgn_1,mu_data=0.8,sample_rate=sample_rate)
 
 # ---------------------------------- audio 2 --------------------------------- #
     sample_rate, data_2 = wav.read(filename="assets/m2.wav")
     time_2 = np.arange(0, len(data_2) / sample_rate, 1 / sample_rate)
     data_normalized = data_2 / (np.max(np.abs(data_2)))
     sgn_2 = (time_2, data_normalized)
+    modulated_signal_2 = generate_am(carrier_freq=12e3,carrier_amp=1,carrier_phase=0,signal=sgn_2,mu_data=0.8,sample_rate=sample_rate)
 
-    x1 = cos(1, 8e3, duration=len(data_1) / sample_rate)
-    modulated_signal_1 = (sgn_1[0], (1 + 0.8 * sgn_1[1]) * x1[1])
-
-    x2 = cos(1, 12e3, duration=len(data_2) / sample_rate)
-    modulated_signal_2 = (sgn_2[0], (1 + 0.8 * sgn_2[1]) * x2[1])
 
     w = 0.25 * (modulated_signal_1[1] + modulated_signal_2[1])
 
@@ -48,80 +45,31 @@ def run_ej4():
     plt.show()
 
 # ------------------------ recuperacion de las señales ----------------------- #
+    carrier_frequencies = [8e3,12e3]
 
-    x1 = cos(1, 8e3, duration=len(data_1) / sample_rate)
-
-
-    v = w*x1[1] 
-
-    sos = butter(N=8, Wn=3500, btype='lowpass', output='sos', fs=sample_rate)
-    
-    v_filtrada = sosfiltfilt(sos, v)
-    
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej4_señal1_recuperada_v1.wav", sample_rate, data1)
+    for i,carrier_freq in enumerate(carrier_frequencies):
+        m_hat = demodulation_am(w,carrier_freq,0,3.5e3,sample_rate,n_lpf=8)
+        data = np.astype(0.5 * m_hat[1], np.float32)
+        wav.write(f"assets/ej4_señal{i}_recuperada_v1.wav", sample_rate, data)
 
 
-    x2 = cos(1, 12e3, duration=len(data_2) / sample_rate)
+# ----- vuelvo a demodular pero pongo filtro antes de armar la modulacion ----- #
+    sgn1_filtrada = low_pass_filter(sgn_1,1.9e3,n=16)
+    sgn2_filtrada =low_pass_filter(sgn_2,1.9e3,n=16)
 
+    modulated_signal_1 =   generate_am(carrier_freq=8e3,carrier_amp=1,carrier_phase=0,signal=sgn1_filtrada,mu_data=0.8,sample_rate=sample_rate)
 
-    v = w*x2[1] 
-
-    sos = butter(N=8, Wn=3500, btype='lowpass', output='sos', fs=sample_rate)
-    
-    v_filtrada = sosfiltfilt(sos, v)
-    
-    m_recuperada = v_filtrada - np.mean(v_filtrada)
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej4_señal2_recuperada_v1.wav", sample_rate, data1)
-
-
-
-# ----- vuelo a demodular pero pongo filtro antes de armar la modulacion ----- #
-    sos = butter(N=16, Wn=1.9e3, btype='lowpass', output='sos', fs=sample_rate)
-    
-    sgn1_filtrada =(sgn_1[0], sosfiltfilt(sos, sgn_1[1]))
-
-    sgn2_filtrada =(sgn_2[0], sosfiltfilt(sos, sgn_2[1]))
-
-
-    x1 = cos(1, 8e3, duration=len(data_1) / sample_rate)
-    modulated_signal_1 = (sgn1_filtrada[0], (1 + 0.8 * sgn1_filtrada[1]) * x1[1])
-
-    x2 = cos(1, 12e3, duration=len(data_2) / sample_rate)
-    modulated_signal_2 = (sgn2_filtrada[0], (1 + 0.8 * sgn2_filtrada[1]) * x2[1])
+    modulated_signal_2 = generate_am(carrier_freq=12e3,carrier_amp=1,carrier_phase=0,signal=sgn2_filtrada,mu_data=0.8,sample_rate=sample_rate)
 
     w = 0.25 * (modulated_signal_1[1] + modulated_signal_2[1])
 
-    data1 = np.astype(w, np.float32)
-    wav.write("assets/ej4_señales_moduladas_v2.wav", sample_rate, data1)
+    data = np.astype(w, np.float32)
+    wav.write("assets/ej4_señales_moduladas_v2.wav", sample_rate, data)
 
 # ------------------------ recuperacion de las señales ----------------------- #
-
-    x1 = cos(1, 8e3, duration=len(data_1) / sample_rate)
-
-
-    v = w*x1[1] 
-
-    sos = butter(N=16, Wn=1.9e3, btype='lowpass', output='sos', fs=sample_rate)
+    carrier_frequencies = [8e3,12e3]
+    for i,carrier_freq in enumerate(carrier_frequencies):
+        m_hat = demodulation_am(w,carrier_freq,0,3.5e3,sample_rate,n_lpf=8)
+        data = np.astype(0.5 * m_hat[1], np.float32)
+        wav.write(f"assets/ej4_señal{i}_recuperada_v2.wav", sample_rate, data)
     
-    v_filtrada = sosfiltfilt(sos, v)
-    
-    m_recuperada = (v_filtrada - np.mean(v_filtrada))/ max(np.abs(v_filtrada))
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej4_señal1_recuperada_v2.wav", sample_rate, data1)
-
-
-    x2 = cos(1, 12e3, duration=len(data_2) / sample_rate)
-
-
-    v = w*x2[1] 
-
-    sos = butter(N=16, Wn=1.9e3, btype='lowpass', output='sos', fs=sample_rate)
-    
-    v_filtrada = sosfiltfilt(sos, v)
-    
-    m_recuperada = (v_filtrada - np.mean(v_filtrada))/ max(np.abs(v_filtrada))
-    data1 = np.astype(0.5 * m_recuperada, np.float32)
-    wav.write("assets/ej4_señal2_recuperada_v2.wav", sample_rate, data1)
