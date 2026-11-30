@@ -1,44 +1,21 @@
 import numpy as np
-from utils import generate_fm, plot_spectrogram, plot_fft_spectrum, plot_signal,cos
-import matplotlib.pyplot as plt
+from utils import *
 import scipy.io.wavfile as wav
-from scipy.signal import spectrogram, butter, sosfiltfilt
 
 
-def demodulation_fm(signal_fm, delta_f,cut_frecuency, sample_rate):
-    signal_fm_derivative = (signal_fm[0], np.gradient(signal_fm[1], signal_fm[0]))
-
-    signal_fm_squared_derivative = (signal_fm_derivative[0], np.power(signal_fm_derivative[1],2))
-
-    sos = butter(N=8, Wn=cut_frecuency, btype='lowpass', output='sos', fs=sample_rate)
-        
-    signal_filtered_lpf = (signal_fm_derivative[0],sosfiltfilt(sos,signal_fm_squared_derivative[1] ))
-
-    signal_filtered_lpf_sqrt = (signal_filtered_lpf[0], np.sqrt(signal_filtered_lpf[1]))
-
-    signal_recovered = (signal_filtered_lpf_sqrt[0], signal_filtered_lpf_sqrt[1]- np.mean(signal_filtered_lpf_sqrt[1]))
-
-    signal_demodulated = (signal_recovered[0],signal_recovered[1]/(2 * np.pi * 5e3))
-
-    return signal_fm_derivative,signal_fm_squared_derivative,signal_filtered_lpf, signal_filtered_lpf_sqrt,signal_demodulated
 
 
-def demodulation_am(signal_am,carrier_freq,carrier_phase,cut_frecuency, sample_rate):
-    x1 = cos(1, carrier_freq, duration=len(signal_am[0]) / sample_rate, phase=carrier_phase)
-    mixed_signal = signal_am[1]*x1[1]
 
-    sos = butter(N=5, Wn=5e3, btype='lowpass', output='sos', fs=sample_rate)
-    filtered_signal = sosfiltfilt(sos, mixed_signal)
-    signal_demodulated = filtered_signal - np.mean(filtered_signal)
 
-    return signal_demodulated
+def add_noise(signal, snr_db):
 
-def add_noise(signal, snr):
-    noise_amplitude = np.max(signal[1])/snr
-    noise = np.random.uniform(-noise_amplitude, noise_amplitude, len(signal[0]))
-    signal_noise =signal[1] + noise
-    return signal[0], signal_noise
+    signal_power = np.mean(np.abs(signal[1]) ** 2)
+    snr_linear = 10 ** (snr_db / 10)
+    noise_power = signal_power / snr_linear
+    noise_std = np.sqrt(noise_power)
 
+    noise = np.random.normal(loc=0.0, scale=noise_std, size=signal[1].shape)
+    return signal[0], signal[1] + noise
 
 
 def run_ej3():
@@ -47,217 +24,86 @@ def run_ej3():
     data_normalized = data / (np.max(np.abs(data)))
     signal = (time, data_normalized)
 
-    delta_f = 5e3 * np.max(signal[1])
-    signal_fm = generate_fm(12e3, delta_f=delta_f, signal=signal)
-    signal_fm_derivative,signal_fm_squared_derivative,signal_filtered_lpf, signal_filtered_lpf_sqrt,signal_demodulated = demodulation_fm(signal_fm= signal_fm,delta_f= delta_f,cut_frecuency=6e3,sample_rate=sample_rate)
+    k_f = 5e3
+    delta_f = k_f * np.max(signal[1])
+    fm_signal = generate_fm(12e3, delta_f=delta_f, signal=signal)
+    u_t, c_t, e_t, q_t, m_hat = demodulation_fm(fm_signal=fm_signal, k_f=k_f, cut_freq=6e3, sample_rate=sample_rate)
 
     # -------------------- espectrograma de la señal modulada -------------------- #
-    y_ticks = np.arange(0,20e3,2e3)
+    y_max= 30e3
+    y_ticks = np.arange(0, y_max, 2e3)
+    nperseg = 4096
+    plot_spectrogram(u_t, sample_rate,nperseg=nperseg,noverlap=nperseg*0.95,y_ticks=y_ticks, y_lim=y_max, description="Derivada de la señal modulada",v_min=-30)
+
+    # ------------- graficos del cuadrado de la deriavada de la señal ------------ #
+    # TODO preguntar sobre normalizar la señal para plotearla
+    c_t__normalized = (c_t[0], c_t[1] / np.max(c_t[1]))
+    plot_signal(c_t__normalized, label= "Cuadrado de la derivada de la señal modulada")
+    y_min, y_max = 18e3,30e3
+    y_ticks = np.arange(y_min, y_max, 2e3)
     nperseg = 2048
-    # plot_spectrogram(signal_fm_derivative, sample_rate,nperseg=nperseg,noverlap=nperseg//2,y_ticks=y_ticks, y_lim=20e3, description="Derivada de la señal modulada")
-
-# ------------- graficos del cuadrado de la deriavada de la señal ------------ #
-#TODO preguntar sobre normalizar la señal para plotearla
-    signal_fm_squared_derivative_normalized=(signal_fm_squared_derivative[0],signal_fm_squared_derivative[1]/np.max(signal_fm_squared_derivative[1]))
-    # plot_signal(signal_fm_squared_derivative_normalized, label= "Cuadrado de la derivada de la señal modulada")
-
-    y_ticks = np.arange(0,40e3,2e3)
-    nperseg = 2048
-    # plot_spectrogram(signal_fm_squared_derivative, sample_rate,nperseg=nperseg,noverlap=nperseg//2,offset_sxx=1e-7,y_ticks=y_ticks, description="Cuadrado de la derivada de la señal modulada")
-
-    # wav.write("assets/ej3_señal_demodulada.wav", sample_rate, data)
-
-# -------- gráficos de las señales durante el rpoceso de demodulación -------- #
-
-    # plot_signal(signal_fm_derivative,x_min=1, x_max=1.0015)
-    # plot_signal(signal_fm_squared_derivative,x_min=1, x_max=1.0015 )
-    # plot_signal(signal_filtered_lpf,x_min=1, x_max=1.0015)
-    # plot_signal(signal_demodulated,x_min=1, x_max=1.0015)
-
-    # ------------------------ señal con ruido con snr 0.1 ----------------------- #
-    signal_noise = add_noise(signal_fm,1.1)
-    _, axes = plt.subplots(2,1)
-    axes[0].plot(*signal_noise, label= "Señal con ruido de snr 0.3")
-    axes[1].plot(*signal_fm, label="Señal de fm sin ruido")
-    axes[0].legend()
-    axes[1].legend()
-    plt.show()
-    # plot_signal(signal_noise,x_min=1, x_max=1.0015)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#     delta_f = 5e3 * np.max(signal[1])
-#     signal_fm = generate_fm(12e3, delta_f=delta_f, signal=signal)
-
-#     signal_fm_derivative = (signal_fm[0], np.gradient(signal_fm[1], signal_fm[0]))
-
-#     y_ticks = np.arange(0,20e3,2e3)
-#     nperseg = 2048
-#     # plot_spectrogram(signal_fm_derivative, sample_rate,nperseg=nperseg,noverlap=nperseg//2,y_ticks=y_ticks, y_lim=20e3, description="Derivada de la señal modulada")
-
-
-# #TODO preguntar sobre normalizar la señal para plotearla
-
-#     signal_fm_squared_derivative = (signal_fm_derivative[0], np.power(signal_fm_derivative[1],2))
-
-#     plt.plot(signal_fm_squared_derivative[0],signal_fm_squared_derivative[1]/np.max(signal_fm_squared_derivative[1]),label= "Cuadrado de la derivada de la señal modulada")
-#     plt.legend(loc='upper right', facecolor='white', edgecolor='black', framealpha=1)
-#     plt.tight_layout()
-#     plt.show()
-
-#     y_ticks = np.arange(0,40e3,2e3)
-#     nperseg = 2048
-#     plot_spectrogram(signal_fm_squared_derivative, sample_rate,nperseg=nperseg,noverlap=nperseg//2,offset_sxx=1e-7,y_ticks=y_ticks, description="Cuadrado de la derivada de la señal modulada")
+    plot_spectrogram(c_t__normalized, sample_rate,nperseg=nperseg,noverlap=nperseg*0.7,y_min=y_min,y_lim=y_max,y_ticks=y_ticks, description="Cuadrado de la derivada de la señal modulada",v_min=-50)
+    data = np.astype(m_hat[1], np.float32)
+    wav.write("assets/ej3_señal_demodulada.wav", sample_rate, data)
+# ----------------------- comparacionn hat(m(t)) y m(t) ---------------------- #
+
+    plot_signal_w_mt(signal=m_hat,m_t=signal,x_min=1,x_max=1.0015,label="Señal demodulada")
+    nperseg = 4096
+    y_min, y_max = 0,10e3
+    y_ticks = np.arange(y_min, y_max, 1e3)
+    plot_spectrogram(signal, sample_rate,nperseg=nperseg,noverlap=nperseg*0.7,y_lim=y_max,y_ticks=y_ticks, description="Espectrograma de la señal $m(t)$",v_min=-80)
+
+    nperseg = 4096
+    y_min, y_max = 0,8e3
+    y_ticks = np.arange(y_min, y_max, 1e3)
+    plot_spectrogram(m_hat, sample_rate,nperseg=nperseg,noverlap=nperseg*0.7,y_lim=y_max,y_ticks=y_ticks, description="Espectrograma de la señal $m(t)$",v_min=-80)
     
 
-#     sos = butter(N=8, Wn=6e3, btype='lowpass', output='sos', fs=sample_rate)
-        
-#     signal_filtered = (signal_fm_derivative[0],sosfiltfilt(sos,signal_fm_squared_derivative[1] ))
 
-#     signal_filtered_sqrt = (signal_filtered[0], np.sqrt(signal_filtered[1]))
+    # -------- graficos de las señales durante el proceso de demodulacion -------- #
+    signals = [u_t,c_t,e_t,m_hat]
+    labels=["Derivada de la señal fm","Cuadrado de la señal deriavada","Salida del pasabajos","Señal demodulada"]
+    for signal,label in zip(signals,labels):
+        plot_signal(signal,x_min=1, x_max=1.0015,label=label)
 
-#     signal_recovered = (signal_filtered_sqrt[0], signal_filtered_sqrt[1]- np.mean(signal_filtered_sqrt[1]))
+    # ------------------------- demodulaciones con ruido ------------------------- #
+    am_signal = generate_am(8e3, 1, signal, 0.8, sample_rate)
+    snr_values = [10, 25, 50]
+    for snr in snr_values:
+        fm_signal_noise = add_noise(fm_signal, snr)
+        _, _, _, _, fm_m_hat = demodulation_fm(fm_signal_noise, k_f, 6e3, sample_rate)
+        data = np.astype(fm_m_hat[1], np.float32)
+        wav.write(f"assets/ej3_señal_fm_snr_{snr}dB_sin_normalizar.wav", SAMPLE_RATE, data)
 
-#     signal_demodulated = (signal_recovered[0],signal_recovered[1]/(2 * np.pi * 5e3))
+        _, _, _, _, fm_m_hat_normalized = demodulation_fm(
+                fm_signal_noise, k_f, 6e3, sample_rate, is_normalized=True
+            )
+        data = np.astype(fm_m_hat_normalized[1], np.float32)
+        wav.write(f"assets/ej3_señal_fm_snr_{snr}dB_normalizado.wav", SAMPLE_RATE, data)
 
-#     data = np.astype(signal_demodulated[1], np.float32)
-#     wav.write("assets/ej3_señal_demodulada.wav", sample_rate, data)
+        am_signal_noise = add_noise(am_signal,snr)
+        am_m_hat = demodulation_am(am_signal_noise, 8e3, 0, 4e3, sample_rate)
+        data = np.astype(am_m_hat[1], np.float32)
+        wav.write(f"assets/ej3_señal_am_snr_{snr}dB.wav", SAMPLE_RATE, data)
+
+    snr_values = [10, 25, 50]
+    for snr in snr_values:
+        salida_preenfasis = filter_preenfasis(signal,0.9)
+        fm_signal= generate_fm(12e3, delta_f=delta_f, signal=salida_preenfasis)
+        fm_signal_noise = add_noise(fm_signal, snr)
+        _, _, _, _, fm_m_hat = demodulation_fm(salida_preenfasis, k_f, 6e3, sample_rate)
+        m_hat_deenfasis= filter_deenfasis(fm_m_hat,0.9)
+        data = np.astype(m_hat_deenfasis[1], np.float32)
+        wav.write(f"assets/ej3_señal_fm_snr_{snr}dB_sin_normalizar_con_preenfasis_y_deenfasis.wav", SAMPLE_RATE, data)
+
+        _, _, _, _, fm_m_hat_normalized = demodulation_fm(
+                fm_signal_noise, k_f, 6e3, sample_rate, is_normalized=True
+            )
+        m_hat_deenfasis= filter_deenfasis(fm_m_hat_normalized,0.9)
+        data = np.astype(m_hat_deenfasis[1], np.float32)
+        wav.write(f"assets/ej3_señal_fm_snr_{snr}dB_normalizado_con_preenfasis_y_deenfasis.wav", SAMPLE_RATE, data)
+
+
 
 
 
